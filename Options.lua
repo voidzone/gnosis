@@ -15,7 +15,9 @@ local string_len = strlenutf8;
 local _;
 
 -- mainline (retail) or classic
-local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE);
+-- WoW: Forever (project "camelot") uses the modern API with secret values and no combat log, same code path as retail
+local wowforever = (WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT);
+local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE) or wowforever;
 
 function Gnosis:OptCreateBasicTables()
 	Gnosis.tUnits = { player = "Player", target = "Target", focus = "Focus", pet = "Pet/Vehicle",

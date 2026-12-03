@@ -29,7 +29,9 @@ local PlayerCastingBarFrame = PlayerCastingBarFrame or CastingBarFrame
 local _;
 
 -- mainline or classic
-local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE);
+-- WoW: Forever (project "camelot") uses the modern API with secret values and no combat log, same code path as retail
+local wowforever = (WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT);
+local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE) or wowforever;
 local wowclassic = (WOW_PROJECT_ID == WOW_PROJECT_CLASSIC);
 local wowbcc = (WOW_PROJECT_ID == WOW_PROJECT_BURNING_CRUSADE_CLASSIC);
 local wowwc = (WOW_PROJECT_ID == WOW_PROJECT_WRATH_CLASSIC);
@@ -55,6 +57,9 @@ Gnosis.IsPresent = function(v)
 	return Gnosis.IsSecret(v) or v ~= nil;
 end
 Gnosis.CanAccessTable = canaccesstable or function() return true; end
+
+-- not every client knows every event (e.g. empower events on WoW: Forever), registering an unknown event errors
+Gnosis.IsEventValid = (C_EventUtils and C_EventUtils.IsEventValid) or function() return true; end
 
 -- classic only libraries
 if (wowclassic) then
@@ -272,7 +277,7 @@ end
 function Gnosis:HideBlizzardCastbar(status)
 	if (status) then	-- hide castbar
 		for key, value in pairs(self.tBlizzCastbar) do
-			if(PlayerCastingBarFrame:IsEventRegistered(value)) then
+			if(self.IsEventValid(value) and PlayerCastingBarFrame:IsEventRegistered(value)) then
 				table_insert(self.blizzcastbar, value);
 				PlayerCastingBarFrame:UnregisterEvent(value);
 			end
@@ -289,7 +294,7 @@ function Gnosis:HideBlizzardCastbar(status)
 		end
 	else	-- restore castbar events, it might not actually enable the blizzard castbar if another addon hides it
 		for key, value in pairs(self.blizzcastbar) do
-			PlayerCastingBarFrame:RegisterEvent(value);
+			if (self.IsEventValid(value)) then PlayerCastingBarFrame:RegisterEvent(value); end
 		end
 
 		if (#self.blizzcastbar > 0) then
@@ -322,7 +327,7 @@ end
 function Gnosis:HideBlizzardPetCastbar(status)
 	if (status) then	-- hide pet castbar
 		for key, value in pairs(self.tBlizzCastbar) do
-			if(PetCastingBarFrame:IsEventRegistered(value)) then
+			if(self.IsEventValid(value) and PetCastingBarFrame:IsEventRegistered(value)) then
 				table_insert(self.petcastbar, value);
 				PetCastingBarFrame:UnregisterEvent(value);
 			end
@@ -354,9 +359,9 @@ end
 
 function Gnosis:HideBlizzardMirrorCastbar(status)
 	if (wowmainline and status) then
-		MirrorTimerContainer:Hide()
+		if (MirrorTimerContainer) then MirrorTimerContainer:Hide() end
 	elseif (wowmainline) then
-		MirrorTimerContainer:Show()
+		if (MirrorTimerContainer) then MirrorTimerContainer:Show() end
 	elseif (status) then	-- hide castbar
 		for key, value in pairs(self.tBlizzMirrorUiParent) do
 			if(UIParent:IsEventRegistered(value)) then
@@ -474,7 +479,7 @@ function Gnosis:OnInitialize()
 end
 
 function Gnosis:SetupHooks()
-	if (wowmainline) then
+	if (wowmainline and (ProfessionsFrame or ProfessionsFrame_LoadUI)) then
 		-- tradeskill hooking
 
 		if not (ProfessionsFrame) then
@@ -491,7 +496,7 @@ function Gnosis:SetupHooks()
 			Gnosis:CloseAllTradeskillBars();
 		end)
 
-	elseif (wowclassic) or (wowbcc) or (wowwc) or (wowcc) then
+	elseif (DoTradeSkill and CloseTradeSkill) then	-- classic clients, or a client without the retail professions UI
 		-- tradeskill hooking
 		hooksecurefunc('DoTradeSkill', function(index, num)
 				Gnosis.bNewTradeSkill = tonumber(num) and true or nil;
@@ -692,20 +697,20 @@ function Gnosis:RegisterEvents()
 		if (wowclassic and self.libclcno) then
 			self.libclcno.RegisterCallback(Gnosis, value, value);
 		else
-			self:RegisterEvent(value);
+			if (self.IsEventValid(value)) then self:RegisterEvent(value); end
 		end
 	end
 
 	for key, value in pairs(Gnosis.tMiscEvents) do
-		self:RegisterEvent(value);
+		if (self.IsEventValid(value)) then self:RegisterEvent(value); end
 	end
 
 	for key, value in pairs(Gnosis.tMirrorEvents) do
-		self:RegisterEvent(value);
+		if (self.IsEventValid(value)) then self:RegisterEvent(value); end
 	end
 
 	for key, value in pairs(Gnosis.tSwingEvents) do
-		self:RegisterEvent(value);
+		if (self.IsEventValid(value)) then self:RegisterEvent(value); end
 	end
 end
 
@@ -716,20 +721,20 @@ function Gnosis:UnregisterEvents()
 		if (wowclassic and self.libclcno) then
 			self.libclcno.UnregisterCallback(Gnosis, value, value);
 		else
-			self:UnregisterEvent(value);
+			if (self.IsEventValid(value)) then self:UnregisterEvent(value); end
 		end
 	end
 
 	for key, value in pairs(Gnosis.tMiscEvents) do
-		self:UnregisterEvent(value);
+		if (self.IsEventValid(value)) then self:UnregisterEvent(value); end
 	end
 
 	for key, value in pairs(Gnosis.tMirrorEvents) do
-		self:UnregisterEvent(value);
+		if (self.IsEventValid(value)) then self:UnregisterEvent(value); end
 	end
 
 	for key, value in pairs(Gnosis.tSwingEvents) do
-		self:UnregisterEvent(value);
+		if (self.IsEventValid(value)) then self:UnregisterEvent(value); end
 	end
 end
 

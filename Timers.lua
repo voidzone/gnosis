@@ -37,7 +37,7 @@ local GetTotemInfo = GetTotemInfo;
 local GetWeaponEnchantInfo = GetWeaponEnchantInfo;
 local GetInventoryItemTexture = GetInventoryItemTexture;
 local GetGlyphSocketInfo = GetGlyphSocketInfo;
-local GetSpecialization = C_SpecializationInfo.GetSpecialization or (C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup) and C_SpecializationInfo.GetActiveSpecGroup or GetSpecialization;
+local GetSpecialization = (C_SpecializationInfo and (C_SpecializationInfo.GetSpecialization or C_SpecializationInfo.GetActiveSpecGroup)) or GetSpecialization;
 local GetSpecializationInfo = GetSpecializationInfo;
 local GetTalentInfo = GetTalentInfo;
 local UnitExists = UnitExists;
@@ -71,7 +71,9 @@ local BOOLOP_NONE, BOOLOP_AND, BOOLOP_OR, BOOLOP_RELAXEDAND = 0, 1, 2, 3;
 local _;
 
 -- mainline or classic
-local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE);
+-- WoW: Forever (project "camelot") uses the modern API with secret values and no combat log, same code path as retail
+local wowforever = (WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT);
+local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE) or wowforever;
 local wowclassic = (WOW_PROJECT_ID == WOW_PROJECT_CLASSIC);
 local wowbcc = (WOW_PROJECT_ID == WOW_PROJECT_BURNING_CRUSADE_CLASSIC);
 
@@ -174,7 +176,7 @@ if (wowbcc) then
 	end
 end
 
-if (wowclassic) or (wowbcc) then
+if (wowclassic) or (wowbcc) or (not GetSpecializationInfo) then
 	GetSpecializationInfo = function()
 		return nil, "";
 	end

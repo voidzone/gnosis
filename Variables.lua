@@ -16,7 +16,9 @@ local string_format = string.format;
 local _;
 
 -- mainline (retail) or classic
-local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE);
+-- WoW: Forever (project "camelot") uses the modern API with secret values and no combat log, same code path as retail
+local wowforever = (WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT);
+local wowmainline = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE) or wowforever;
 local wowclassic = (WOW_PROJECT_ID == WOW_PROJECT_CLASSIC);
 local wowbcc = (WOW_PROJECT_ID == WOW_PROJECT_BURNING_CRUSADE_CLASSIC);
 local wowwc = (WOW_PROJECT_ID == WOW_PROJECT_WRATH_CLASSIC);
@@ -232,7 +234,7 @@ Gnosis.tSoundChannels = {
 function Gnosis:StartupVariables()
 	local fCurTime = GetTime() * 1000;
 
-	self.ver = 6.02;
+	self.ver = 6.03;
 	self.optver = 4.67;
 	self.build = "@project-version@";
 	self.addonname = "Gnosis";
